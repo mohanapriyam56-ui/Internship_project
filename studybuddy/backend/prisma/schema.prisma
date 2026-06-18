@@ -1,0 +1,168 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum EducationLevel {
+  CLASS_10
+  CLASS_11
+  CLASS_12
+  COLLEGE
+  SELF_LEARNER
+}
+
+enum MatchStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum RoomRole {
+  HOST
+  MEMBER
+}
+
+model User {
+  id             String         @id @default(uuid())
+  email          String         @unique
+  passwordHash   String
+  name           String
+  bio            String?
+  educationLevel EducationLevel
+  location       String         // e.g., Madurai, Chennai, Coimbatore
+  rating         Float          @default(5.0)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  // Relations
+  subjects          Subject[]
+  matchesRequested  Match[]      @relation("RequestedMatches")
+  matchesReceived   Match[]      @relation("ReceivedMatches")
+  roomMemberships   RoomMember[]
+  quizzesCreated    Quiz[]       @relation("CreatedQuizzes")
+  submissions       Submission[]
+  progressRecords   Progress[]
+  posts             Post[]
+  comments          Comment[]
+}
+
+model Subject {
+  id        String   @id @default(uuid())
+  name      String   @unique // e.g., Mathematics, Physics, Chemistry, etc.
+  users     User[]
+}
+
+model Match {
+  id          String      @id @default(uuid())
+  requesterId String
+  receiverId  String
+  subject     String
+  status      MatchStatus @default(PENDING)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  requester   User        @relation("RequestedMatches", fields: [requesterId], references: [id], onDelete: Cascade)
+  receiver    User        @relation("ReceivedMatches", fields: [receiverId], references: [id], onDelete: Cascade)
+}
+
+model Room {
+  id          String       @id @default(uuid())
+  name        String
+  description String?
+  isPrivate   Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  members     RoomMember[]
+}
+
+model RoomMember {
+  id       String   @id @default(uuid())
+  roomId   String
+  userId   String
+  role     RoomRole @default(MEMBER)
+  joinedAt DateTime @default(now())
+
+  room     Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+}
+
+model Quiz {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  creatorId   String
+  subject     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  creator     User         @relation("CreatedQuizzes", fields: [creatorId], references: [id], onDelete: Cascade)
+  questions   Question[]
+  submissions Submission[]
+}
+
+model Question {
+  id                 String   @id @default(uuid())
+  quizId             String
+  text               String
+  options            String[] // Native string arrays supported by PG
+  correctAnswerIndex Int
+
+  quiz               Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+}
+
+model Submission {
+  id             String   @id @default(uuid())
+  quizId         String
+  userId         String
+  score          Int
+  totalQuestions Int
+  submittedAt    DateTime @default(now())
+
+  quiz           Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Progress {
+  id              String    @id @default(uuid())
+  userId          String
+  studyHours      Float     @default(0.0)
+  streak          Int       @default(0)
+  weeklyGoalHours Float     @default(5.0)
+  lastStudyDate   DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Post {
+  id        String   @id @default(uuid())
+  title     String
+  content   String
+  authorId  String
+  subject   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  comments  Comment[]
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  postId    String
+  authorId  String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}

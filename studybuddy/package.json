@@ -1,0 +1,14 @@
+{
+  "name": "studybuddy-monorepo",
+  "version": "1.0.0",
+  "description": "Monorepo configuration for StudyBuddy Peer Learning Platform",
+  "scripts": {
+    "install:all": "npm install && npm install --prefix backend && npm install --prefix frontend",
+    "dev": "concurrently \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
+    "build:backend": "npm run build --prefix backend",
+    "build:frontend": "npm run build --prefix frontend"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
